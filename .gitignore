@@ -1,0 +1,87 @@
+# === Каталоги сборки ===
+build/
+build-*/
+out/
+cmake-build-*/
+bin/
+lib/
+
+# Конфигурации мультиконфигурационных генераторов (--config Release)
+Release/
+Debug/
+RelWithDebInfo/
+MinSizeRel/
+x64/
+x86/
+
+# === Файлы, генерируемые CMake ===
+CMakeLists.txt.user
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+Testing/
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+_deps/
+*-prefix/
+CMakeUserPresets.json
+CPackConfig.cmake
+CPackSourceConfig.cmake
+ZERO_CHECK.dir
+PACKAGE.dir
+meowgit.dir
+INSTALL.dir
+ALL_BUILD.dir
+
+# === Артефакты компиляции ===
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.app
+*.pdb
+*.ilk
+*.exp
+*.d
+*.gch
+*.pch
+
+# === Visual Studio / MSBuild ===
+.vs/
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.suo
+*.user
+*.ncb
+*.sdf
+*.opensdf
+ipch/
+meowgit.slnx
+
+# === Xcode ===
+*.xcodeproj/
+DerivedData/
+
+# === IDE и редакторы ===
+.idea/
+.vscode/
+.cache/
+.clangd/
+*.swp
+*.swo
+*~
+
+# === ОС ===
+.DS_Store
+Thumbs.db
