@@ -32,9 +32,16 @@ FetchContent_Declare(
     URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
 )
 
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(BUILD_STATIC_LIBS ON  CACHE BOOL "" FORCE)
+set(BUILD_CURL_EXE    OFF CACHE BOOL "" FORCE)
+
 FetchContent_MakeAvailable(cpr json)
 
 add_executable(${PROJECT_NAME} main.cpp)
+if(MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE /utf-8)
+endif()
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${cpr_SOURCE_DIR}/include)
 target_link_libraries(${PROJECT_NAME} PRIVATE
