@@ -5,8 +5,18 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <vector>
+#include <algorithm>
+
+#if defined(_WIN32)
+
+#elif defined(__unix__) || defined(__APPLE__)
+#include <sys/ioctl.h>
+#include <unistd.h>
+#endif
 
 #ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #endif
 
@@ -37,6 +47,24 @@ query($login: String!, $cursor: String) {
     }
   }
 })";
+
+int get_terminal_width()
+{
+#if defined(_WIN32)
+  CONSOLE_SCREEN_BUFFER_INFO csbi;
+  if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi))
+  {
+    return csbi.srWindow.Right - csbi.srWindow.Left + 1;
+  }
+#elif defined(__unix__) || defined(__APPLE__)
+  struct winsize w;
+  if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == 0 && w.ws_col > 0)
+  {
+    return w.ws_col;
+  }
+#endif
+  return 80;
+}
 
 nlohmann::json get_github_json(const std::string &username, const std::string &token)
 {
@@ -151,7 +179,12 @@ nlohmann::json parse_github_json(const nlohmann::json &github_json)
     {
       json arr = json::array();
       for (const auto &n : r.value(key, json::object()).value("nodes", json::array()))
-        arr.push_back({{"title", n.value(field, "")}, {"url", n.value("url", "")}});
+      {
+        json item = {{"title", n.value(field, "")}, {"url", n.value("url", "")}};
+        if (n.contains("state"))
+          item["state"] = n.value("state", "");
+        arr.push_back(item);
+      }
       return arr;
     };
 
@@ -159,6 +192,7 @@ nlohmann::json parse_github_json(const nlohmann::json &github_json)
                         {"url", r.value("url", "")},
                         {"stars", r.value("stargazerCount", 0LL)},
                         {"forksCount", r.value("forkCount", 0LL)},
+                        {"issuesCount", r.value("openIssues", json::object()).value("totalCount", 0LL)},
                         {"issues", items("issues", "title")},
                         {"forks", items("forks", "nameWithOwner")},
                         {"pullRequests", items("pullRequests", "title")}});
@@ -177,38 +211,107 @@ nlohmann::json parse_github_json(const nlohmann::json &github_json)
 
 void print_dashboard(const nlohmann::json &parsed_json, const std::string &username)
 {
-  const std::string up_left = "┌";
-  const std::string up_right = "┐";
-  const std::string down_left = "└";
-  const std::string down_right = "┘";
-  const std::string h_line = "─";
-  const std::string v_line = "│";
-  const std::string t_left = "├";
-  const std::string t_right = "┤";
-  const std::string t_up = "┬";
-  const std::string t_down = "┴";
-  const std::string x_center = "┼";
-  int left_column_width = username.length() + 10;
+  const std::string reset = "\033[0m";
 
-  auto repeat = [](const std::string &s, std::size_t n) {
+  const std::string bold = "\033[1m";
+  const std::string dim = "\033[2m";
+  const std::string italic = "\033[3m";
+  const std::string underline = "\033[4m";
+  const std::string blink = "\033[5m";
+  const std::string inverse = "\033[7m";
+  const std::string hidden = "\033[8m";
+  const std::string strikethrough = "\033[9m";
+
+  const std::string fg_black = "\033[30m";
+  const std::string fg_red = "\033[31m";
+  const std::string fg_green = "\033[32m";
+  const std::string fg_yellow = "\033[33m";
+  const std::string fg_blue = "\033[34m";
+  const std::string fg_magenta = "\033[35m";
+  const std::string fg_cyan = "\033[36m";
+  const std::string fg_white = "\033[37m";
+
+  const std::string fg_bright_black = "\033[90m";
+  const std::string fg_bright_red = "\033[91m";
+  const std::string fg_bright_green = "\033[92m";
+  const std::string fg_bright_yellow = "\033[93m";
+  const std::string fg_bright_blue = "\033[94m";
+  const std::string fg_bright_magenta = "\033[95m";
+  const std::string fg_bright_cyan = "\033[96m";
+  const std::string fg_bright_white = "\033[97m";
+
+  auto repeat = [](const std::string &s, std::size_t n)
+  {
     std::string out;
-    out.reserve(s.size() * n);
-    for (std::size_t i = 0; i < n; ++i)
+    for (int i = 0; i < n; ++i)
       out += s;
     return out;
   };
 
-  std::cout << up_left << repeat(h_line, (left_column_width)) << up_right << std::endl;
-  std::cout << v_line << " " <<username << repeat(" ", (left_column_width - username.length()-1)) << v_line << std::endl;
-  std::cout << t_left << repeat(h_line, left_column_width) << t_right << std::endl;
-  std::cout << v_line << " Stars: " << parsed_json["stars"] << repeat(" ", (left_column_width - to_string(parsed_json["stars"]).length()-8)) << v_line << std::endl;
-  std::cout << v_line << " Followers: " << parsed_json["followers"] << repeat(" ", (left_column_width - to_string(parsed_json["followers"]).length()-12)) << v_line << std::endl;
-  std::cout << v_line << " Repos: " << parsed_json["repoCount"] << repeat(" ", (left_column_width - to_string(parsed_json["repoCount"]).length()-8)) << v_line << std::endl;
-  std::cout << v_line << " Forks: " << parsed_json["forks"] << repeat(" ", (left_column_width - to_string(parsed_json["forks"]).length()-8)) << v_line << std::endl;
-  std::cout << v_line << " Open Issues: " << parsed_json["openIssues"] << repeat(" ", (left_column_width - to_string(parsed_json["openIssues"]).length()-14)) << v_line << std::endl;
-  std::cout << v_line << " Closed Issues: " << parsed_json["closedIssues"] << repeat(" ", (left_column_width - to_string(parsed_json["closedIssues"]).length()-16)) << v_line << std::endl;
-  std::cout << down_left << repeat(h_line, (left_column_width)) << down_right << std::endl;
+  int left_w = (std::max)((int)username.size() + 2, 24);
+  for (auto &p : parsed_json["repos"])
+    left_w = (std::max)(left_w, (int)p["name"].get<std::string>().size() + 2);
 
+  auto pad = [&](const std::string &s, int width)
+  {
+    int sp = width - (int)s.size();
+    return s + repeat(" ", sp > 0 ? sp : 0);
+  };
+
+  std::vector<std::string> left_column;
+  left_column.push_back(repeat(" ", left_w));
+  left_column.push_back(pad(" " + username, left_w));
+  left_column.push_back(repeat(" ", left_w));
+  left_column.push_back(pad(" Stars: " + std::to_string(parsed_json["stars"].get<long long>()), left_w));
+  left_column.push_back(pad(" Followers: " + std::to_string(parsed_json["followers"].get<long long>()), left_w));
+  left_column.push_back(pad(" Repos: " + std::to_string(parsed_json["repoCount"].get<long long>()), left_w));
+  left_column.push_back(pad(" Forks: " + std::to_string(parsed_json["forks"].get<long long>()), left_w));
+  left_column.push_back(pad(" Open Issues: " + std::to_string(parsed_json["openIssues"].get<long long>()), left_w));
+  left_column.push_back(pad(" Closed Issues: " + std::to_string(parsed_json["closedIssues"].get<long long>()), left_w));
+  left_column.push_back(repeat(" ", left_w));
+
+  int right_w = get_terminal_width() - 8 - left_w;
+
+  std::vector<std::string> right_column;
+  right_column.push_back(repeat(" ", right_w));
+  right_column.push_back(pad(" Repositories", right_w));
+  right_column.push_back(repeat(" ", right_w));
+  for (auto &project : parsed_json["repos"])
+  {
+    right_column.push_back(pad(" " + fg_cyan + project["name"].get<std::string>() + " : " + reset +
+                                   "Stars: " + std::to_string(project["stars"].get<long long>()) +
+                                   " Forks: " + std::to_string(project["forksCount"].get<long long>()) + 
+                                  " Issues: " + std::to_string(project["issuesCount"].get<long long>()),
+                               right_w));
+    for (auto &issue : project["issues"])
+    {
+      if (issue.value("state", "") != "OPEN")
+        continue;
+      right_column.push_back(pad("    " + bold + issue["title"].get<std::string>() + reset, right_w));
+      right_column.push_back(pad("    " + italic + issue["url"].get<std::string>() + reset, right_w));
+    }
+  }
+
+  size_t rows = left_column.size();
+  if (right_column.size() > rows)
+    rows = right_column.size();
+
+  std::string empty_left(left_w + 2, ' ');
+
+  for (size_t i = 0; i < rows; i++)
+  {
+    if (i < left_column.size())
+      std::cout << left_column[i];
+    else
+      std::cout << empty_left;
+
+    std::cout << "  ";
+
+    if (i < right_column.size())
+      std::cout << right_column[i];
+
+    std::cout << "\n";
+  }
 }
 
 int main(int argc, char *argv[])
@@ -233,10 +336,6 @@ int main(int argc, char *argv[])
   }
 
   std::filesystem::path cache_path = std::filesystem::temp_directory_path() / ("meowgit_" + username + ".json");
-
-  long long stars = 0, forks = 0, openIssues = 0, closedIssues = 0, repoCount = 0;
-  long long followers = 0, following = 0;
-  bool hasNext = true;
 
   nlohmann::json github_json;
   get_json(cache_path, github_json, username, token);
