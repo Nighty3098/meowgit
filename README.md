@@ -2,6 +2,8 @@
 
 Simple cli dashboard for github
 
+![[screen.png]]
+
 ## BUILD
 
 ```
