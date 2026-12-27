@@ -2,7 +2,7 @@
 
 Simple cli dashboard for github
 
-![[screen.png]]
+![](screen.png)
 
 ## BUILD
 
