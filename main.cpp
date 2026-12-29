@@ -251,32 +251,33 @@ void print_dashboard(const nlohmann::json &parsed_json,
     long long issuesCount = (project["issuesCount"].get<long long>());
     long long forksCount = (project["forksCount"].get<long long>());
 
-    std::cout << bold << project["name"].get<std::string>() << ": "
+    std::cout << bold << " + " << project["name"].get<std::string>() << ": "
               << "Stars: " << std::to_string(project["stars"].get<long long>())
               << " Forks: " << std::to_string(forksCount)
-              << " Issues: " << std::to_string(issuesCount) << reset
+              << " Issues: " << std::to_string(issuesCount) << reset << reset
               << std::endl;
     if (issuesCount > 0) {
-      std::cout << fg_red << "    Issues: " << reset << std::endl;
+      std::cout << fg_red << "       Issues: " << reset << std::endl;
 
       for (auto &issue : project["issues"]) {
         if (issue.value("state", "") != "OPEN")
           continue;
-        std::cout << "        " << italic
+        std::cout << "           " << italic
                   << makeLink(issue["url"].get<std::string>(),
                               issue["title"].get<std::string>())
                   << reset << std::endl;
       }
     }
     if (forksCount > 0) {
-      std::cout << "    Forks: " << std::endl;
+      std::cout << fg_green << "       Forks: " << reset << std::endl;
       for (auto &fork : project["forks"]) {
-        std::cout << "        " << italic
+        std::cout << "           " << italic
                   << makeLink(fork["url"].get<std::string>(),
                               fork["title"].get<std::string>())
                   << reset << std::endl;
       }
     }
+    std::cout << std::endl;
   }
 }
 
